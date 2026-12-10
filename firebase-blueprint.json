@@ -1,0 +1,436 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private authenticated user profile document containing user PII, readable and writable only by the owner.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "fullName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 180
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "fullName", "email", "createdAt", "updatedAt"]
+    },
+    "Invitation": {
+      "title": "Invitation",
+      "description": "Digital invitation project owned by an authenticated user.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerUid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "code": {
+          "type": "string",
+          "maxLength": 32,
+          "pattern": "^M2P-[0-9]{3}-[0-9]{3}$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "slug": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-z0-9\\-]+$"
+        },
+        "wizardCategory": {
+          "type": "string",
+          "enum": [
+            "Pernikahan Umum",
+            "Pernikahan Syar'i",
+            "Khitanan",
+            "Aqiqah",
+            "Ulang Tahun",
+            "Tunangan",
+            "Wisuda / Syukuran",
+            "Acara Lainnya"
+          ]
+        },
+        "templateId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["Aktif", "Draf"]
+        },
+        "paymentStatus": {
+          "type": "string",
+          "enum": ["Belum Dibayar", "Lunas"]
+        },
+        "paymentMethod": {
+          "type": "string",
+          "enum": [
+            "bri",
+            "blu",
+            "gopay",
+            "seabank",
+            "bca",
+            "qris",
+            "briva",
+            "alfamart",
+            "ovo",
+            "mandiri",
+            "dana",
+            "bnc",
+            "intl-card",
+            "paypal"
+          ]
+        },
+        "paymentProofFileName": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "paymentProofVerified": {
+          "type": "boolean"
+        },
+        "paidAt": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "isPrivate": {
+          "type": "boolean"
+        },
+        "createdAtLabel": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "viewsCount": {
+          "type": "integer"
+        },
+        "content": {
+          "type": "object"
+        },
+        "settings": {
+          "type": "object"
+        },
+        "guestbookNames": {
+          "type": "array"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "ownerUid",
+        "code",
+        "title",
+        "slug",
+        "wizardCategory",
+        "templateId",
+        "status",
+        "paymentStatus",
+        "isPrivate",
+        "createdAtLabel",
+        "viewsCount",
+        "content",
+        "settings",
+        "guestbookNames",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "InvitationRsvp": {
+      "title": "InvitationRsvp",
+      "description": "RSVP and guest wish entry stored in a subcollection under an invitation.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "invitationId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "guestName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "status": {
+          "type": "string",
+          "enum": ["Hadir", "Berhalangan"]
+        },
+        "guestCount": {
+          "type": "integer"
+        },
+        "message": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "submittedAt": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "invitationId",
+        "guestName",
+        "status",
+        "guestCount",
+        "message",
+        "submittedAt",
+        "createdAt"
+      ]
+    },
+    "PublicInvitation": {
+      "title": "PublicInvitation",
+      "description": "Publicly accessible non-PII invitation snapshot indexed by slug once paid and verified.",
+      "type": "object",
+      "properties": {
+        "slug": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-z0-9\\-]+$"
+        },
+        "invitationId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerUid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "code": {
+          "type": "string",
+          "maxLength": 32,
+          "pattern": "^M2P-[0-9]{3}-[0-9]{3}$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "wizardCategory": {
+          "type": "string",
+          "enum": [
+            "Pernikahan Umum",
+            "Pernikahan Syar'i",
+            "Khitanan",
+            "Aqiqah",
+            "Ulang Tahun",
+            "Tunangan",
+            "Wisuda / Syukuran",
+            "Acara Lainnya"
+          ]
+        },
+        "templateId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "isPublic": {
+          "type": "boolean"
+        },
+        "createdAtLabel": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "content": {
+          "type": "object"
+        },
+        "settings": {
+          "type": "object"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "slug",
+        "invitationId",
+        "ownerUid",
+        "code",
+        "title",
+        "wizardCategory",
+        "templateId",
+        "isPublic",
+        "createdAtLabel",
+        "content",
+        "settings",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "SediaOrder": {
+      "title": "SediaOrder",
+      "description": "User order record for me2project Sedia / Paket Hemat bundles.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerUid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "code": {
+          "type": "string",
+          "maxLength": 32,
+          "pattern": "^[A-Z0-9\\-]+$"
+        },
+        "serviceId": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "serviceTitle": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "selectedVariant": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "customerTitle": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "partnerBenefitsNote": {
+          "type": "string",
+          "maxLength": 400
+        },
+        "deliveryEmail": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 180
+        },
+        "priceLabel": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "status": {
+          "type": "string",
+          "enum": ["Menunggu Pembayaran", "Lunas & Diproses"]
+        },
+        "paymentStatus": {
+          "type": "string",
+          "enum": ["Belum Dibayar", "Lunas"]
+        },
+        "paymentMethod": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "paidAt": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "createdAtLabel": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "ownerUid",
+        "code",
+        "serviceId",
+        "serviceTitle",
+        "selectedVariant",
+        "customerTitle",
+        "notes",
+        "deliveryEmail",
+        "priceLabel",
+        "status",
+        "paymentStatus",
+        "createdAtLabel",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private user profile documents containing PII, strictly restricted to the owning user."
+    },
+    "/invitations/{invitationId}": {
+      "schema": { "$ref": "#/entities/Invitation" },
+      "description": "Invitation projects belonging to an authenticated user."
+    },
+    "/invitations/{invitationId}/rsvps/{rsvpId}": {
+      "schema": { "$ref": "#/entities/InvitationRsvp" },
+      "description": "RSVP and guest wish entries belonging to a parent invitation."
+    },
+    "/publicInvitations/{slug}": {
+      "schema": { "$ref": "#/entities/PublicInvitation" },
+      "description": "Published non-PII invitation snapshot indexed by slug for direct guest link viewing."
+    },
+    "/publicInvitations/{slug}/rsvps/{rsvpId}": {
+      "schema": { "$ref": "#/entities/InvitationRsvp" },
+      "description": "RSVP and guest wish entries submitted for a published public invitation."
+    },
+    "/sediaOrders/{orderId}": {
+      "schema": { "$ref": "#/entities/SediaOrder" },
+      "description": "Sedia package orders created and managed by an authenticated user."
+    }
+  }
+}

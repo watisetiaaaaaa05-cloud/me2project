@@ -1,0 +1,322 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isEmailVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(ownerUid) {
+      return isEmailVerified() && request.auth.uid == ownerUid;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_-]+$');
+    }
+
+    function isValidSlug(slug) {
+      return slug is string && slug.size() >= 1 && slug.size() <= 64 && slug.matches('^[a-z0-9-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll(['uid', 'fullName', 'email', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'fullName', 'email', 'createdAt', 'updatedAt'])
+        && data.uid == userId
+        && isValidId(data.uid)
+        && data.fullName is string && data.fullName.size() >= 1 && data.fullName.size() <= 120
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 180
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPaymentMethod(method) {
+      return method in [
+        'bri', 'blu', 'gopay', 'seabank', 'bca', 'qris', 'briva',
+        'alfamart', 'ovo', 'mandiri', 'dana', 'bnc', 'intl-card', 'paypal'
+      ];
+    }
+
+    function isValidCategory(cat) {
+      return cat in [
+        'Pernikahan Umum',
+        "Pernikahan Syar'i",
+        'Khitanan',
+        'Aqiqah',
+        'Ulang Tahun',
+        'Tunangan',
+        'Wisuda / Syukuran',
+        'Acara Lainnya'
+      ];
+    }
+
+    function isValidInvitation(data, invitationId) {
+      return data.keys().hasAll([
+          'id', 'ownerUid', 'code', 'title', 'slug', 'wizardCategory',
+          'templateId', 'status', 'paymentStatus', 'isPrivate',
+          'createdAtLabel', 'viewsCount', 'content', 'settings',
+          'guestbookNames', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'ownerUid', 'code', 'title', 'slug', 'wizardCategory',
+          'templateId', 'status', 'paymentStatus', 'paymentMethod',
+          'paymentProofFileName', 'paymentProofVerified', 'paidAt',
+          'isPrivate', 'createdAtLabel', 'viewsCount', 'content',
+          'settings', 'guestbookNames', 'createdAt', 'updatedAt'
+        ])
+        && data.id == invitationId
+        && isValidId(data.id)
+        && isValidId(data.ownerUid)
+        && data.code is string && data.code.size() >= 5 && data.code.size() <= 32 && data.code.matches('^M2P-[0-9]{3}-[0-9]{3}$')
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 160
+        && isValidSlug(data.slug)
+        && isValidCategory(data.wizardCategory)
+        && data.templateId is string && data.templateId.size() >= 1 && data.templateId.size() <= 64 && data.templateId.matches('^[a-zA-Z0-9_-]+$')
+        && data.status in ['Aktif', 'Draf']
+        && data.paymentStatus in ['Belum Dibayar', 'Lunas']
+        && data.isPrivate is bool
+        && data.createdAtLabel is string && data.createdAtLabel.size() <= 64
+        && data.viewsCount is int && data.viewsCount >= 0 && data.viewsCount <= 10000000
+        && data.content is map && data.content.keys().size() <= 30
+        && data.settings is map && data.settings.keys().size() <= 15
+        && data.guestbookNames is list && data.guestbookNames.size() <= 50
+        && (data.guestbookNames.size() == 0 || (data.guestbookNames[0] is string && data.guestbookNames[0].size() <= 120))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp
+        && (!('paymentMethod' in data) || isValidPaymentMethod(data.paymentMethod))
+        && (!('paymentProofFileName' in data) || (data.paymentProofFileName is string && data.paymentProofFileName.size() <= 160))
+        && (!('paymentProofVerified' in data) || data.paymentProofVerified is bool)
+        && (!('paidAt' in data) || (data.paidAt is string && data.paidAt.size() <= 64))
+        && (
+          (data.paymentStatus == 'Belum Dibayar' && data.status == 'Draf' && data.isPrivate == true)
+          || (
+            data.paymentStatus == 'Lunas'
+            && 'paymentProofVerified' in data && data.paymentProofVerified == true
+            && 'paymentProofFileName' in data && data.paymentProofFileName is string && data.paymentProofFileName.size() >= 1
+          )
+        );
+    }
+
+    function isValidInvitationRsvp(data, rsvpId, parentId) {
+      return data.keys().hasAll([
+          'id', 'invitationId', 'guestName', 'status',
+          'guestCount', 'message', 'submittedAt', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'invitationId', 'guestName', 'status',
+          'guestCount', 'message', 'submittedAt', 'createdAt'
+        ])
+        && data.id == rsvpId
+        && isValidId(data.id)
+        && data.invitationId == parentId
+        && data.guestName is string && data.guestName.size() >= 1 && data.guestName.size() <= 120
+        && data.status in ['Hadir', 'Berhalangan']
+        && data.guestCount is int && data.guestCount >= 0 && data.guestCount <= 50
+        && data.message is string && data.message.size() <= 500
+        && data.submittedAt is string && data.submittedAt.size() >= 1 && data.submittedAt.size() <= 64
+        && data.createdAt is timestamp;
+    }
+
+    function isValidPublicInvitation(data, slug) {
+      return data.keys().hasAll([
+          'slug', 'invitationId', 'ownerUid', 'code', 'title',
+          'wizardCategory', 'templateId', 'isPublic', 'createdAtLabel',
+          'content', 'settings', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'slug', 'invitationId', 'ownerUid', 'code', 'title',
+          'wizardCategory', 'templateId', 'isPublic', 'createdAtLabel',
+          'content', 'settings', 'createdAt', 'updatedAt'
+        ])
+        && data.slug == slug
+        && isValidSlug(data.slug)
+        && isValidId(data.invitationId)
+        && isValidId(data.ownerUid)
+        && data.code is string && data.code.size() >= 5 && data.code.size() <= 32 && data.code.matches('^M2P-[0-9]{3}-[0-9]{3}$')
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 160
+        && isValidCategory(data.wizardCategory)
+        && data.templateId is string && data.templateId.size() >= 1 && data.templateId.size() <= 64 && data.templateId.matches('^[a-zA-Z0-9_-]+$')
+        && data.isPublic is bool
+        && data.createdAtLabel is string && data.createdAtLabel.size() <= 64
+        && data.content is map && data.content.keys().size() <= 30
+        && data.settings is map && data.settings.keys().size() <= 15
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSediaOrder(data, orderId) {
+      return data.keys().hasAll([
+          'id', 'ownerUid', 'code', 'serviceId', 'serviceTitle',
+          'selectedVariant', 'customerTitle', 'notes', 'deliveryEmail',
+          'priceLabel', 'status', 'paymentStatus', 'createdAtLabel',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'ownerUid', 'code', 'serviceId', 'serviceTitle',
+          'selectedVariant', 'customerTitle', 'notes', 'partnerBenefitsNote',
+          'deliveryEmail', 'priceLabel', 'status', 'paymentStatus',
+          'paymentMethod', 'paidAt', 'createdAtLabel', 'createdAt', 'updatedAt'
+        ])
+        && data.id == orderId
+        && isValidId(data.id)
+        && isValidId(data.ownerUid)
+        && data.code is string && data.code.size() >= 4 && data.code.size() <= 32 && data.code.matches('^[A-Z0-9-]+$')
+        && data.serviceId is string && data.serviceId.size() >= 1 && data.serviceId.size() <= 64
+        && data.serviceTitle is string && data.serviceTitle.size() >= 1 && data.serviceTitle.size() <= 160
+        && data.selectedVariant is string && data.selectedVariant.size() >= 1 && data.selectedVariant.size() <= 200
+        && data.customerTitle is string && data.customerTitle.size() >= 1 && data.customerTitle.size() <= 160
+        && data.notes is string && data.notes.size() <= 1000
+        && data.deliveryEmail is string && data.deliveryEmail.size() >= 3 && data.deliveryEmail.size() <= 180
+        && data.priceLabel is string && data.priceLabel.size() >= 1 && data.priceLabel.size() <= 64
+        && data.status in ['Menunggu Pembayaran', 'Lunas & Diproses']
+        && data.paymentStatus in ['Belum Dibayar', 'Lunas']
+        && data.createdAtLabel is string && data.createdAtLabel.size() <= 64
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp
+        && (!('partnerBenefitsNote' in data) || (data.partnerBenefitsNote is string && data.partnerBenefitsNote.size() <= 400))
+        && (!('paymentMethod' in data) || (data.paymentMethod is string && data.paymentMethod.size() <= 32))
+        && (!('paidAt' in data) || (data.paidAt is string && data.paidAt.size() <= 64));
+    }
+
+    match /users/{userId} {
+      allow get: if isOwner(userId);
+      allow create: if isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['fullName', 'email', 'updatedAt']);
+      allow delete: if isOwner(userId);
+    }
+
+    match /invitations/{invitationId} {
+      allow get: if isOwner(existing().ownerUid);
+      allow list: if isEmailVerified() && existing().ownerUid == request.auth.uid;
+      allow create: if isEmailVerified()
+        && incoming().ownerUid == request.auth.uid
+        && isValidInvitation(incoming(), invitationId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isOwner(existing().ownerUid)
+        && isValidInvitation(incoming(), invitationId)
+        && incoming().ownerUid == existing().ownerUid
+        && incoming().id == existing().id
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          existing().paymentStatus != 'Lunas'
+          || (incoming().paymentStatus == 'Lunas' && incoming().paymentProofVerified == true)
+          || (incoming().paymentStatus == 'Belum Dibayar' && incoming().status == 'Draf' && incoming().isPrivate == true)
+        )
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'title', 'slug', 'wizardCategory', 'templateId', 'status',
+          'paymentStatus', 'paymentMethod', 'paymentProofFileName',
+          'paymentProofVerified', 'paidAt', 'isPrivate', 'viewsCount',
+          'content', 'settings', 'guestbookNames', 'updatedAt'
+        ]);
+      allow delete: if isOwner(existing().ownerUid);
+
+      match /rsvps/{rsvpId} {
+        allow read: if isEmailVerified()
+          && exists(/databases/$(database)/documents/invitations/$(invitationId))
+          && get(/databases/$(database)/documents/invitations/$(invitationId)).data.ownerUid == request.auth.uid;
+        allow create: if isEmailVerified()
+          && exists(/databases/$(database)/documents/invitations/$(invitationId))
+          && get(/databases/$(database)/documents/invitations/$(invitationId)).data.ownerUid == request.auth.uid
+          && isValidInvitationRsvp(incoming(), rsvpId, invitationId)
+          && incoming().createdAt == request.time;
+        allow delete: if isEmailVerified()
+          && exists(/databases/$(database)/documents/invitations/$(invitationId))
+          && get(/databases/$(database)/documents/invitations/$(invitationId)).data.ownerUid == request.auth.uid;
+      }
+    }
+
+    match /publicInvitations/{slug} {
+      allow get: if existing().isPublic == true || isOwner(existing().ownerUid);
+      allow list: if isEmailVerified() && existing().ownerUid == request.auth.uid;
+      allow create: if isEmailVerified()
+        && incoming().ownerUid == request.auth.uid
+        && isValidPublicInvitation(incoming(), slug)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && exists(/databases/$(database)/documents/invitations/$(incoming().invitationId))
+        && get(/databases/$(database)/documents/invitations/$(incoming().invitationId)).data.ownerUid == request.auth.uid
+        && get(/databases/$(database)/documents/invitations/$(incoming().invitationId)).data.paymentStatus == 'Lunas'
+        && get(/databases/$(database)/documents/invitations/$(incoming().invitationId)).data.paymentProofVerified == true
+        && get(/databases/$(database)/documents/invitations/$(incoming().invitationId)).data.isPrivate == false;
+      allow update: if isOwner(existing().ownerUid)
+        && isValidPublicInvitation(incoming(), slug)
+        && incoming().ownerUid == existing().ownerUid
+        && incoming().slug == existing().slug
+        && incoming().invitationId == existing().invitationId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && exists(/databases/$(database)/documents/invitations/$(incoming().invitationId))
+        && get(/databases/$(database)/documents/invitations/$(incoming().invitationId)).data.ownerUid == request.auth.uid
+        && get(/databases/$(database)/documents/invitations/$(incoming().invitationId)).data.paymentStatus == 'Lunas'
+        && get(/databases/$(database)/documents/invitations/$(incoming().invitationId)).data.paymentProofVerified == true
+        && get(/databases/$(database)/documents/invitations/$(incoming().invitationId)).data.isPrivate == false
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'code', 'title', 'wizardCategory', 'templateId', 'isPublic',
+          'createdAtLabel', 'content', 'settings', 'updatedAt'
+        ]);
+      allow delete: if isOwner(existing().ownerUid);
+
+      match /rsvps/{rsvpId} {
+        allow read: if exists(/databases/$(database)/documents/publicInvitations/$(slug))
+          && get(/databases/$(database)/documents/publicInvitations/$(slug)).data.isPublic == true;
+        allow create: if exists(/databases/$(database)/documents/publicInvitations/$(slug))
+          && get(/databases/$(database)/documents/publicInvitations/$(slug)).data.isPublic == true
+          && isValidInvitationRsvp(incoming(), rsvpId, slug)
+          && incoming().createdAt == request.time;
+        allow update: if false;
+        allow delete: if isEmailVerified()
+          && exists(/databases/$(database)/documents/publicInvitations/$(slug))
+          && get(/databases/$(database)/documents/publicInvitations/$(slug)).data.ownerUid == request.auth.uid;
+      }
+    }
+
+    match /sediaOrders/{orderId} {
+      allow get: if isOwner(existing().ownerUid);
+      allow list: if isEmailVerified() && existing().ownerUid == request.auth.uid;
+      allow create: if isEmailVerified()
+        && incoming().ownerUid == request.auth.uid
+        && isValidSediaOrder(incoming(), orderId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isOwner(existing().ownerUid)
+        && isValidSediaOrder(incoming(), orderId)
+        && incoming().ownerUid == existing().ownerUid
+        && incoming().id == existing().id
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (existing().paymentStatus != 'Lunas' || incoming().paymentStatus == 'Lunas')
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'selectedVariant', 'customerTitle', 'notes', 'partnerBenefitsNote',
+          'deliveryEmail', 'status', 'paymentStatus', 'paymentMethod',
+          'paidAt', 'updatedAt'
+        ]);
+      allow delete: if isOwner(existing().ownerUid);
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "name": "me2project",
+  "description": "Platform undangan digital serbaguna tangan pertama. Instan 5 menit langsung jadi, garansi revisi unlimited, harga transparan Rp 24.999 untuk segala jenis acara.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
